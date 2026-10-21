@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>doble</title>
+<style>
+html,body{margin:0;height:100%;background:#f4efe6;color:#3a3226;font:13px/1.4 ui-monospace,Menlo,monospace}
+#w{display:flex;flex-direction:column;height:100vh}
+#top{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;align-items:center;border-bottom:1px solid #d8cfbd}
+label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+input[type=range]{width:110px}
+button{font:inherit;background:#e8dfcc;border:1px solid #b9ad94;border-radius:3px;padding:2px 10px;color:inherit;cursor:pointer}
+#c{flex:1;min-height:0;width:100%;display:block}
+#st{padding:4px 12px 8px;color:#6b604d;border-top:1px solid #d8cfbd}
+</style>
+<div id="w">
+<div id="top">
+ <button id="pp">pausa</button><button id="rs">reiniciar</button>
+ <label>θ1 <input id="a1" type="range" min="0" max="3.14" step="0.01" value="2.0"><b id="a1v"></b></label>
+ <label>θ2 <input id="a2" type="range" min="-3.14" max="3.14" step="0.01" value="1.2"><b id="a2v"></b></label>
+ <label>ε 1e<input id="ep" type="range" min="-12" max="-3" step="1" value="-9"><b id="epv"></b></label>
+ <label>velocidad <input id="sp" type="range" min="1" max="30" step="1" value="8"></label>
+</div>
+<canvas id="c"></canvas>
+<div id="st"></div>
+</div>
+<script>
+const g=9.81,H=0.002;
+function f(s){const a1=s[0],a2=s[1],w1=s[2],w2=s[3],d=a1-a2,den=3-Math.cos(2*d);
+ return [w1,w2,(-g*3*Math.sin(a1)-g*Math.sin(a1-2*a2)-2*Math.sin(d)*(w2*w2+w1*w1*Math.cos(d)))/den,
+  (2*Math.sin(d)*(2*w1*w1+2*g*Math.cos(a1)+w2*w2*Math.cos(d)))/den]}
+function add(s,k,h){return s.map((v,i)=>v+h*k[i])}
+function rk4(s){const k1=f(s),k2=f(add(s,k1,H/2)),k3=f(add(s,k2,H/2)),k4=f(add(s,k3,H));
+ return s.map((v,i)=>v+H/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))}
+function energia(s){const d=s[0]-s[1];return s[2]*s[2]+s[3]*s[3]/2+s[2]*s[3]*Math.cos(d)-g*(2*Math.cos(s[0])+Math.cos(s[1]))}
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+let A,B,t,e0,trA,trB,sep,run=true,sepMax=1e-12;
+const TR=1400;
+function reset(){const a1=+$('a1').value,a2=+$('a2').value,ep=Math.pow(10,+$('ep').value);
+ $('a1v').textContent=a1.toFixed(2);$('a2v').textContent=a2.toFixed(2);$('epv').textContent='';
+ A=[a1,a2,0,0];B=[a1+ep,a2,0,0];t=0;e0=energia(A);trA=[];trB=[];sep=[];}
+function tip(s){return [Math.sin(s[0])+Math.sin(s[1]),-Math.cos(s[0])-Math.cos(s[1])]}
+function rend(){
+ const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;
+ if(cv.width!==W*dpr||cv.height!==Hh*dpr){cv.width=W*dpr;cv.height=Hh*dpr}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,Hh);
+ const gh=Math.min(110,Hh*0.22),ph=Hh-gh-6,sc=Math.min(W,ph)/2/2.25,ox=W/2,oy=ph/2;
+ const px=p=>[ox+p[0]*sc,oy-p[1]*sc*-1];
+ // estelas, con desvanecido por tramos
+ function trail(tr,rgb,al){const n=tr.length,K=28;for(let k=0;k<K;k++){const a=Math.floor(k*n/K),b=Math.min(n-1,Math.floor((k+1)*n/K)+1);
+  if(b<=a)continue;cx.beginPath();cx.moveTo(...px(tr[a]));for(let i=a+1;i<=b;i++)cx.lineTo(...px(tr[i]));
+  cx.strokeStyle=`rgba(${rgb},${al*(k+1)/K})`;cx.lineWidth=1.2;cx.stroke()}}
+ trail(trA,'70,90,60',0.85);trail(trB,'192,57,43',0.55);
+ // brazos
+ function arms(s,col,r){const x1=Math.sin(s[0]),y1=-Math.cos(s[0]),x2=x1+Math.sin(s[1]),y2=y1-Math.cos(s[1]);
+  const p0=px([0,0]),p1=px([x1,-y1]),p2=px([x2,-y2]);
+  cx.strokeStyle=col;cx.lineWidth=2;cx.beginPath();cx.moveTo(...p0);cx.lineTo(...p1);cx.lineTo(...p2);cx.stroke();
+  cx.fillStyle=col;for(const p of [p1,p2]){cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill()}}
+ arms(A,'#3f5a35',5);arms(B,'rgba(192,57,43,.8)',4);
+ cx.fillStyle='#3a3226';cx.beginPath();cx.arc(ox,oy,3,0,7);cx.fill();
+ // separación (log), de 1e-12 a 1 rad
+ const gy0=Hh-8,gx0=40,gx1=W-14;cx.strokeStyle='#8a7f68';cx.lineWidth=1;cx.beginPath();cx.moveTo(gx0,gy0-gh+6);cx.lineTo(gx0,gy0);cx.lineTo(gx1,gy0);cx.stroke();
+ cx.fillStyle='#6b604d';cx.font='10px monospace';cx.fillText('1',22,gy0-gh+14);cx.fillText('1e-12',2,gy0-2);
+ const y1=s=>gy0-(Math.log10(Math.max(s,1e-12))+12)/12*(gh-8);
+ cx.strokeStyle='#222';cx.lineWidth=1.4;cx.beginPath();const T=Math.max(30,t);
+ sep.forEach((v,i)=>{const x=gx0+(i*10*H*5/ T)*(gx1-gx0);i?cx.lineTo(x,y1(v)):cx.moveTo(x,y1(v))});cx.stroke();
+ cx.fillText('log separación  (eje: 0 – '+T.toFixed(0)+' s)',gx0+6,gy0-gh+14);
+}
+let cnt=0;
+function paso(){const n=+$('sp').value;
+ for(let i=0;i<n;i++){A=rk4(A);B=rk4(B);t+=H;cnt++;
+  if(cnt%5==0){trA.push(tip(A));trB.push(tip(B));if(trA.length>TR){trA.shift();trB.shift()}}
+  if(cnt%50==0)sep.push(Math.hypot(A[0]-B[0],A[1]-B[1]))}}
+function info(){const s=sep.length?sep[sep.length-1]:0;
+ let lam='';if(sep.length>40){const i0=Math.floor(sep.length*.15),i1=sep.length-1;if(sep[i0]>0&&s>sep[i0]*3&&s<0.3){lam=' · λ≈'+(Math.log(s/sep[i0])/((i1-i0)*50*H)).toFixed(2)+'/s'}}
+ $('st').textContent=`t=${t.toFixed(1)} s · separación ${s.toExponential(1)} rad · deriva de energía ${(Math.abs(energia(A)-e0)/Math.abs(e0)).toExponential(1)}${lam}`+
+  (s>1?' · ya son dos péndulos distintos':'')}
+function loop(){if(run)paso();rend();info();requestAnimationFrame(loop)}
+for(const id of['a1','a2','ep'])$(id).addEventListener('input',reset);
+$('rs').onclick=reset;$('pp').onclick=()=>{run=!run;$('pp').textContent=run?'pausa':'seguir'};
+reset();$('epv').textContent='';loop();
+</script>

@@ -1,0 +1,5 @@
+descripcion = "un doble péndulo y su copia a una milmillonésima, en vivo"
+
+[app]
+nombre = "doble"
+pagina = ["python3", "/home/nico/Life/agentes/kichoro/doble/doble.py", "--pagina"]

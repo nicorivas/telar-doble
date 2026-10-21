@@ -31,7 +31,11 @@ def correr(eps=1e-9, T=30.0, h=0.002):
             sep.append(math.hypot(A[0]-B[0], A[1]-B[1]))
     return np.array(ta), np.array(tb), np.array(sep), abs(energia(A)-e0)/abs(e0), h*5
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--pagina" in sys.argv:
+    import json, pathlib
+    print(json.dumps({"titulo": "doble", "subtitulo": "dos péndulos que empiezan a una milmillonésima",
+        "bloques": [{"lienzo": {"archivo": str(pathlib.Path(__file__).resolve().parent / "app.html"), "alto": "lleno"}}]}))
+elif __name__ == "__main__":
     ta, tb, sep, drift, dt = correr()
     t = np.arange(len(sep))*dt
     print("deriva de energía relativa", drift)
