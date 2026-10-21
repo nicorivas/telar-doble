@@ -1,5 +1,6 @@
+#!/usr/bin/env python3
 """Doble péndulo: dos copias que empiezan a 1e-9 rad una de otra. Mide cuándo se separan y dibuja las dos puntas."""
-import numpy as np, math, sys
+import math, sys  # numpy se importa solo al dibujar: --pagina no lo necesita
 
 g = 9.81
 def f(s):
@@ -36,6 +37,7 @@ if __name__ == "__main__" and "--pagina" in sys.argv:
     print(json.dumps({"titulo": "doble", "subtitulo": "dos péndulos que empiezan a una milmillonésima",
         "bloques": [{"lienzo": {"archivo": str(pathlib.Path(__file__).resolve().parent / "app.html"), "alto": "lleno"}}]}))
 elif __name__ == "__main__":
+    import numpy as np
     ta, tb, sep, drift, dt = correr()
     t = np.arange(len(sep))*dt
     print("deriva de energía relativa", drift)
