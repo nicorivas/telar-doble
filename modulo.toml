@@ -1,5 +1,6 @@
 descripcion = "un doble péndulo y su copia a una milmillonésima, en vivo"
 
-[app]
+[vistas.apps]
+aparece = "apps"
 nombre = "doble"
-pagina = ["doble.py", "--pagina"]
+comando = ["doble.py", "--pagina"]
